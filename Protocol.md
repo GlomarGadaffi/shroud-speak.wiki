@@ -60,21 +60,27 @@ forward compatibility.
 
 ## Defined Frame Types
 
+> **Canonical source:** the authoritative frame-type table lives in
+> [`PROTOCOL.md`](https://github.com/GlomarGadaffi/shroud-speak/blob/main/PROTOCOL.md) in the
+> repo; this page mirrors it. (An earlier draft of this page used different IDs — now
+> reconciled to the repo values below.) IDs are not frozen until M2.
+
 | Type ID | Name | Direction | Payload |
 |---|---|---|---|
-| `0x01` | `Hello` | both | Session greeting; carries version and capabilities |
-| `0x02` | `Audio` | both | AEAD ciphertext of one Opus frame (60 ms, ~16 kbps) |
-| `0x03` | `PttStart` | sender | Push-to-talk key down; receiver begins playback buffer |
-| `0x04` | `PttStop` | sender | Push-to-talk key up |
-| `0x05` | `Ping` | both | Liveness check |
-| `0x06` | `Pong` | both | Liveness reply |
+| `0x01` | `Hello` | both | Post-handshake greeting; onion addr (optional) / version |
+| `0x02` | `PttStart` | both | Push-to-talk key down |
+| `0x03` | `PttStop` | both | Push-to-talk key up |
+| `0x04` | `Audio` | both | One Opus frame; only valid between `PttStart`/`PttStop` |
+| `0x05` | `Ping` | both | Liveness / RTT probe (u32 seq) |
+| `0x06` | `Pong` | both | Echo of `Ping` seq (u32) |
 | `0x07` | `Hangup` | both | Graceful session termination |
-| `0x08` | `Msg` | both | UTF-8 text message (optional feature) |
-| `0x09` | `Relay` | both | Relay routing verb (group/relay mode, M4+) |
-| `0x0A` | `Group` | both | Group management verb (M4+) |
+| `0x08` | `Msg` | both | UTF-8 text (out-of-band coordination) |
+| `0x10` | `Relay` | server→client | Relay greeting verb (group/relay mode, M4+) |
+| `0x11` | `Group` | both | Group management verb (M4+) |
 
-The `Cipher` negotiation verb from TerminalPhone is dropped; cipher negotiation is
-handled entirely in the Noise handshake.
+The `Audio` payload is the AEAD ciphertext of one Opus frame (the Noise transport supplies
+the AEAD). Unknown types MUST be ignored, not treated as fatal. The `Cipher` negotiation verb
+from TerminalPhone is dropped; cipher choice is fixed by the Noise suite, not announced.
 
 ## Traffic-Analysis Protections
 
