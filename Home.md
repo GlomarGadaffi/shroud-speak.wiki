@@ -3,7 +3,9 @@
 > Encrypted push-to-talk voice communication over Tor onion services, delivered as a
 > single self-contained Rust binary.
 
-**Status:** Pre-alpha — design and scaffolding phase. Nothing runs yet.
+**Status:** Pre-alpha — **M0 complete** (in-process onion transport), released as
+[`v0.0.1-alpha`](https://github.com/GlomarGadaffi/shroud-speak/releases/tag/v0.0.1-alpha).
+Transport only; no audio (M1) or Noise crypto (M2) yet.
 **License:** MIT
 **Language:** Rust (100%)
 
@@ -31,6 +33,11 @@ process.
 - **One binary:** `cargo build --release` produces a single static executable with
   no runtime dependencies.
 
+> **M0 proven on live Tor.** A `TorClient` hosts an onion service in-process, self-dials
+> its own `.onion`, and round-trips bytes with **no external `tor` process** — verified
+> with an ephemeral onion plus sustained traffic and a reconnect. Try it:
+> `cargo run -p shroud-core --example m0_spike`. See [Roadmap](Roadmap) and `REVIEW.md`.
+
 ## Navigation
 
 | Page | What It Covers |
@@ -45,11 +52,10 @@ process.
 ## Quick Links
 
 - [GitHub repository](https://github.com/GlomarGadaffi/shroud-speak)
-- [Open issues (11)](https://github.com/GlomarGadaffi/shroud-speak/issues)
-- [Releases](https://github.com/GlomarGadaffi/shroud-speak/releases) — none yet
+- [Open issues](https://github.com/GlomarGadaffi/shroud-speak/issues)
+- [Releases](https://github.com/GlomarGadaffi/shroud-speak/releases) — `v0.0.1-alpha` (M0, prerelease)
 
 ---
 
-> **Note to contributors:** The project has no LICENSE file on disk yet (issue #3).
-> The MIT license is declared in `README.md` and `Cargo.toml` but the `LICENSE`
-> file is missing. This is a good first issue.
+> **Note to contributors:** The MIT `LICENSE` file is now present on disk (added in PR #13);
+> issue #3 is effectively resolved and can be closed. A `SECURITY.md` also exists in the repo.

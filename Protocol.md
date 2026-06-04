@@ -44,8 +44,19 @@ After the Noise handshake, each message contains exactly one application frame:
 Unknown frame types are **silently discarded** (not fatal errors) to enable
 forward compatibility.
 
-> **Security note:** `len` is attacker-controlled and is used before allocation.
-> The frame parser must be fuzz-tested. See issue #9.
+> **Implemented:** the `shroud-proto` crate now provides this envelope (`encode` /
+> `encode_into` / `decode`) with a typed `FrameError` and **length validation before
+> allocation**, covered by unit tests. The decoder is type-agnostic — it never rejects a
+> frame for its type byte, leaving the "ignore unknown types" rule to the application.
+
+> **Security note:** `len` is attacker-controlled. `decode` validates it against the bytes
+> actually available *before* allocating (mitigating the allocation-before-validation
+> footgun), but the parser should still be **fuzz-tested**. See issue #9.
+
+> **Transport note (M0):** these frames ride a Tor stream, which has **no half-close** — an
+> `END` cell closes both directions and a dropped stream sends `END/MISC`. A frame reader
+> must read by `len` and treat the `MISC` end as end-of-stream, not rely on a clean EOF.
+> See [Architecture](Architecture) and `REVIEW.md`.
 
 ## Defined Frame Types
 

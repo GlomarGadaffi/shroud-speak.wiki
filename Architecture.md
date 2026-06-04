@@ -40,6 +40,11 @@ shroud-speak/
   docs/
 ```
 
+> **Status:** `shroud-proto` is implemented and unit-tested (the generic
+> `[type:u8][len:u16-be][payload]` envelope with `encode`/`decode`, a typed dependency-free
+> `FrameError`, and length validation before allocation). `shroud-core` and `shroud-speak`
+> are still scaffolding beyond the M0 onion spike.
+
 `shroud-core` is a library from day one. The voice front-end is a thin shell over
 the same engine. This defers the TUI-vs-daemon decision (see UI section below) to
 M3/M5 at no cost; M0–M2 are identical either way. A future `shroud-text` or
@@ -49,7 +54,7 @@ M3/M5 at no cost; M0–M2 are identical either way. A future `shroud-text` or
 
 | Primitive (TerminalPhone) | Rust crate | Notes |
 |---|---|---|
-| `tor` daemon, torrc, hostname file | `arti-client` | `TorClient::launch_onion_service`; key ephemeral in-memory |
+| `tor` daemon, torrc, hostname file | `arti-client` | `TorClient::launch_onion_service`; key in the arti keystore. No *true* in-memory ephemeral key in arti 0.23 ([#1186](https://gitlab.torproject.org/tpo/core/arti/-/issues/1186)) — M0 approximates it with a temp-dir state store wiped on exit |
 | `socat` SOCKS4A / TCP-LISTEN, `mkfifo` | `arti-client` streams | `DataStream` read/write halves; no SOCKS hop |
 | `openssl enc` (AES-CBC) + `openssl dgst` (HMAC) | `snow` (Noise) | AEAD transport; replaces encrypt-then-MAC entirely |
 | `openssl ... -pbkdf2` (secret at rest) | `argon2` | memory-hard KDF; PBKDF2 was the weak link |
@@ -100,6 +105,15 @@ secrecy, and a clean key schedule on top of Tor. This replaces TerminalPhone's
 hand-rolled cipher-announce + PBKDF2-per-chunk + HMAC-with-nonce-log scheme.
 Replay protection comes from Noise transport nonce sequencing — the nonce-log file
 disappears.
+
+> **M0 transport learning — Tor streams have no half-close.** A Tor `END` cell terminates
+> the stream in *both* directions; there is no TCP-style `shutdown(write)` that leaves the
+> read side open. Dropping an accepted stream sends `END` with the default reason `MISC`
+> (`tor-proto` `CloseStreamBehavior::default`), which the peer's reader surfaces as an
+> *error*, not a clean EOF. The correct close is **read → write → flush → drop** (never
+> `shutdown`-then-read). Length-framed protocols (see [Protocol](Protocol) / `shroud-proto`)
+> should read by length and tolerate the `MISC` end rather than relying on EOF. Full detail
+> in `REVIEW.md`.
 
 **arti restricted discovery (client auth):** Can optionally gate who can even reach
 the service, complementing (not replacing) the Noise PSK. Design decision deferred

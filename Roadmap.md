@@ -8,32 +8,47 @@ M0 proves the premise.
 
 | Milestone | Name | Status |
 |---|---|---|
-| M0 | Embedded onion service | Not started |
+| M0 | Embedded onion service | ✅ **Done** — released `v0.0.1-alpha`, verified on live Tor |
 | M1 | Local audio loopback | Not started |
-| M2 | Noise crypto over plain TCP | Not started |
+| M2 | Noise crypto over plain TCP | Not started (`shroud-proto` frame codec landed early) |
 | M3 | First real call (v0.1.0) | Not started |
 | M4 | Hardening and relay | Not started |
 | M5 | Platform distribution | Not started |
 
-No releases have shipped. The project is in the design and scaffolding phase.
+One prerelease has shipped: [`v0.0.1-alpha`](https://github.com/GlomarGadaffi/shroud-speak/releases/tag/v0.0.1-alpha)
+(M0 milestone — transport only, no audio or crypto yet).
 
 ---
 
-## M0 — Embedded Onion Service
+## M0 — Embedded Onion Service ✅ DONE
 
 **Goal:** Prove that an in-process onion service works without an external Tor daemon.
 
-**This is the highest-risk milestone.** If `arti-client`'s
-`TorClient::launch_onion_service` cannot sustain the required throughput and
-connection behavior, the architecture must be reconsidered before any other work.
+**This was the highest-risk milestone** — and it passed. `arti-client`'s
+`TorClient::launch_onion_service` hosts an onion in-process, the same client self-dials
+its `.onion`, and bytes round-trip both directions with no `tor` daemon, no `torrc`, no
+SOCKS proxy. Verified on the **live Tor network** (see `crates/shroud-core/examples/m0_spike.rs`,
+run with `cargo run -p shroud-core --example m0_spike`).
 
-**Deliverable:** A minimal Rust binary that starts an onion service in-process,
-accepts a connection, and echoes data back — with no `tor` daemon, no `torrc`, no
-SOCKS proxy.
+**Delivered:**
+- ✅ In-process onion host + self-dial + bidirectional byte echo on live Tor.
+- ✅ **Ephemeral onion (S8):** fresh `.onion` per session via a temp-dir state store wiped
+  on exit. (True in-memory keys await [arti #1186](https://gitlab.torproject.org/tpo/core/arti/-/issues/1186).)
+- ✅ **Sustained + reconnect (A4):** long-lived stream with periodic keepalives
+  (`SHROUD_M0_SECS`, default 60s; target ≥ 300s) + fresh re-dial.
+- ✅ `shroud-proto` frame codec implemented + 11 unit tests (originally M2 work).
+- ✅ Supply-chain (issue #8, partial): `.gitignore` + committed `Cargo.lock`. CI and
+  `cargo-deny`/`cargo-audit` still to add.
 
-**Open questions addressed here:**
-- Vanguards, DoS protection, and client-auth availability in arti (issue #12)
-- Supply-chain hygiene: pinned deps, `Cargo.lock`, `cargo-deny`/`cargo-audit` (issue #8)
+**Still open from M0 scope:**
+- Vanguards are *compiled in and on by default*, but arti 0.23 exposes no runtime accessor
+  to **assert** active vanguard layers (issue #12) — read circuit logs for a stronger check.
+- A *forced circuit rebuild* test (stronger than a fresh re-dial).
+
+**M0 learnings (see `REVIEW.md`):** Tor streams have **no half-close** — an `END` cell closes
+both directions, and dropping an accepted stream sends `END/MISC`
+(`CloseStreamBehavior::default`), so close cleanly with read → write → **flush** → drop.
+Windows/static builds need `libsqlite3-sys` `bundled` (arti's transitive `rusqlite`).
 
 ---
 
@@ -85,7 +100,9 @@ can hold a PTT voice call. This is the first public release candidate.
 **Planned features:**
 - Fixed-size padded frames
 - Optional cover traffic (constant-cadence silent frames)
-- Ephemeral onion addresses by default (addresses session linkability — issue #11)
+- Ephemeral onion addresses by default (addresses session linkability — issue #11).
+  *The M0 spike already runs ephemeral (temp-dir state wiped on exit); M4 should make this
+  the product default and revisit once arti supports true in-memory keys ([#1186](https://gitlab.torproject.org/tpo/core/arti/-/issues/1186)).*
 - Relay and group mode with specified identity and trust model (issue #4)
 
 ---

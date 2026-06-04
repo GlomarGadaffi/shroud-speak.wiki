@@ -1,8 +1,9 @@
 # Contributing
 
-> **Current status:** Pre-alpha. The codebase is in the design and scaffolding
-> phase. Nothing runs yet. Contributions at this stage are most valuable on
-> documentation, design review, and early infrastructure.
+> **Current status:** Pre-alpha. **M0 (in-process onion transport) is complete and runs**
+> — released as `v0.0.1-alpha`. There is still no audio (M1) or crypto (M2). High-value
+> contributions: M1 (cpal/opus audio), M2 (`snow` Noise over `shroud-proto`), CI, fuzzing,
+> and design review of the decide-before-M2 items in `REVIEW.md`.
 
 ## Before You Start
 
@@ -16,17 +17,27 @@
 
 ## Prerequisites
 
-- [Rust toolchain](https://rustup.rs/) — stable channel, 2021 edition
+- [Rust toolchain](https://rustup.rs/) — stable channel, 2021 edition (built/tested with 1.96)
 - `cargo` (included with Rust)
-- A C compiler for `libopus` (statically linked via `audiopus`)
-- On Linux: `libasound2-dev` (ALSA) or PipeWire for `cpal` audio
+- A **C toolchain** — arti's transitive `rusqlite` builds SQLite from source (the workspace
+  pins `libsqlite3-sys`'s `bundled` feature), and `libopus` is statically linked via
+  `audiopus` at M1. On Windows: MSVC Build Tools + Windows SDK. On Linux/macOS: a system C
+  compiler. **CMake** is needed for `libopus` (M1).
+- On Linux: `libasound2-dev` (ALSA) or PipeWire for `cpal` audio (M1)
 
 ## Building
 
 ```bash
 git clone https://github.com/GlomarGadaffi/shroud-speak.git
 cd shroud-speak
-cargo build
+cargo build --workspace
+```
+
+Run the M0 onion spike (bootstraps Tor, hosts an onion, self-dials, echoes — needs network):
+
+```bash
+cargo run -p shroud-core --example m0_spike
+# SHROUD_M0_SECS sets the sustained-traffic duration (default 60; M0 target >= 300)
 ```
 
 For a static musl binary on Linux:
@@ -36,8 +47,7 @@ rustup target add x86_64-unknown-linux-musl
 cargo build --release --target x86_64-unknown-linux-musl
 ```
 
-> **Note:** The project has no LICENSE file on disk yet (issue #3). This will
-> be resolved before M0.
+> **Note:** The MIT `LICENSE` file is now present (PR #13); issue #3 is resolved.
 
 ## Running Tests
 
@@ -54,9 +64,11 @@ added, it will live under `fuzz/` and be run with `cargo fuzz`.
 
 | Issue | Description |
 |---|---|
-| [#3](https://github.com/GlomarGadaffi/shroud-speak/issues/3) | Add the MIT `LICENSE` file |
-| [#8](https://github.com/GlomarGadaffi/shroud-speak/issues/8) | Add `.gitignore`, commit `Cargo.lock`, set up CI |
-| [#10](https://github.com/GlomarGadaffi/shroud-speak/issues/10) | Write `SECURITY.md` with responsible-disclosure policy |
+| [#8](https://github.com/GlomarGadaffi/shroud-speak/issues/8) | CI (GitHub Actions: test/clippy/fmt) + `cargo-deny`/`cargo-audit` + pinned toolchain (`.gitignore` and `Cargo.lock` already done) |
+| [#9](https://github.com/GlomarGadaffi/shroud-speak/issues/9) | Wire up `cargo-fuzz` for the `shroud-proto` parser (now implemented) |
+| [#10](https://github.com/GlomarGadaffi/shroud-speak/issues/10) | Review/flesh out `SECURITY.md` disclosure policy (a file already exists) |
+
+(#3 — the MIT `LICENSE` — is already resolved.)
 
 ## Submitting Changes
 

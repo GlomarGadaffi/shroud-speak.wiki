@@ -1,11 +1,33 @@
 # Known Issues
 
-This page tracks all open issues in the repository. Issues are sourced from
-[GitHub Issues](https://github.com/GlomarGadaffi/shroud-speak/issues). As of
-**2026-06-04**, there are **11 open issues** and **0 closed issues**. No releases
-have shipped.
+This page tracks the repository's issues. Issues are sourced from
+[GitHub Issues](https://github.com/GlomarGadaffi/shroud-speak/issues). As of the
+**`v0.0.1-alpha` (M0) release**, 12 issues have been filed (#1 closed). Several are now
+partially or fully addressed by M0 — see the status lines below.
 
 Issues are grouped by type below.
+
+---
+
+## Status changes since M0 / v0.0.1-alpha
+
+| Issue | Change |
+|---|---|
+| #3 (LICENSE) | **Resolved on disk** — `LICENSE` added in PR #13; the issue can be closed. |
+| #8 (supply-chain) | **Partial** — `.gitignore` + committed `Cargo.lock` done; CI + `cargo-deny`/`cargo-audit` + pinned toolchain remain. |
+| #10 (SECURITY.md) | **Partial** — a `SECURITY.md` exists in the repo; review it against the disclosure-policy checklist. |
+| #11 (unlinkability) | **Partial** — the M0 spike runs an **ephemeral** onion (fresh `.onion` per session); make it the product default at M4 and document linkability (done on the Threat Model page). |
+| #12 (arti HS security) | **Partial** — vanguards feature compiled in and on by default for HS circuits; arti 0.23 has no runtime accessor to *assert* active vanguards, so a log-based check is still needed. |
+
+### New (M0 findings, not yet filed as issues)
+- **Tor has no half-close.** An `END` cell closes the stream both ways; dropping an accepted
+  stream sends `END/MISC` (`CloseStreamBehavior::default`), surfaced as a read error. Close
+  with read → write → **flush** → drop. (See `REVIEW.md`.) Relevant to the `shroud-proto`
+  reader and #9.
+- **Windows/static build:** arti's transitive `rusqlite` must use `libsqlite3-sys` `bundled`
+  or the link fails on a missing system `sqlite3.lib`. Now set in `shroud-core`.
+- **No true in-memory ephemeral onion** in arti 0.23 ([arti #1186](https://gitlab.torproject.org/tpo/core/arti/-/issues/1186));
+  M0 approximates with a temp-dir state store wiped on exit.
 
 ---
 
@@ -63,6 +85,12 @@ The `len` field is read from the network and used to allocate or read `len` byte
 before the payload is validated. Without fuzzing, this path may contain
 length-confusion, integer overflow, or allocation-before-validation bugs.
 
+**Status update (v0.0.1-alpha):** `shroud-proto` is now implemented and its `decode`
+validates `len` against the bytes actually available **before** allocating, and rejects
+oversize payloads on encode — covered by unit tests. This removes the
+allocation-before-validation footgun, but **fuzzing is still wanted** to harden the parser
+against adversarial inputs.
+
 **Required action:** Integrate `cargo-fuzz` or `afl.rs` targeting the
 `shroud-proto` frame parser before M3 ships.
 
@@ -92,7 +120,12 @@ threat model does not currently document this linkability.
 2. Update the Threat Model page to explicitly document session linkability as a
    current limitation.
 
-**Milestone:** M4 (documentation update can happen sooner)
+**Status update (v0.0.1-alpha):** the M0 spike already runs an **ephemeral** onion (a fresh
+`.onion` per session, state wiped on exit), so per-session unlinkability is demonstrated at
+the transport layer. Remaining: make ephemeral the *product* default at M4, and pair it with
+per-session PSK derivation. The Threat Model page documents the linkability limitation.
+
+**Milestone:** M4 (documentation update done)
 
 ---
 
@@ -103,7 +136,14 @@ resist guard-discovery attacks), DoS protection, and optional client-auth
 (restricted discovery). These features must be confirmed present and enabled in the
 version of arti used before M0 is considered complete.
 
-**Milestone:** M0
+**Status update (v0.0.1-alpha):** the `vanguards` feature is compiled in and is on by
+default for HS circuits in arti 0.23. However, arti 0.23 exposes **no public runtime
+accessor** to assert the active vanguard state (`TorClient::config()` does not exist), so
+"confirmed ON at runtime" is not yet satisfied — a log-based check of circuit construction
+is the remaining work. DoS hardening and client-auth (restricted discovery) decisions
+remain for M2.
+
+**Milestone:** M0 (partial)
 
 ---
 
@@ -152,6 +192,9 @@ to be present.
 
 **Fix:** Add a standard `LICENSE` file containing the MIT license text.
 
+**Status update:** ✅ **Done** — the MIT `LICENSE` file was added in PR #13 and is present
+on `main`. This issue is resolved and can be closed.
+
 **Milestone:** Immediately / good first contribution
 
 ---
@@ -172,10 +215,10 @@ to be present.
 
 ## Issue Summary by Milestone
 
-| Milestone | Issues |
-|---|---|
-| Immediate | #3 |
-| M0 | #8, #12 |
-| M2 | #2, #9 |
-| M3 | #5, #6, #7, #10 |
-| M4 | #4, #11 |
+| Milestone | Issues | Status |
+|---|---|---|
+| Immediate | #3 | ✅ resolved (LICENSE on disk) |
+| M0 | #8, #12 | partial (#8: gitignore+lock done, CI left; #12: vanguards on, runtime-assert left) |
+| M2 | #2, #9 | #9 mitigated (len validated pre-alloc), fuzzing left; #2 open |
+| M3 | #5, #6, #7, #10 | #10 partial (SECURITY.md exists); rest open |
+| M4 | #4, #11 | #11 partial (ephemeral demonstrated at M0) |

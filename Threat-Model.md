@@ -65,8 +65,15 @@ Protections vary across operating systems:
 A persistent onion address combined with a reused PSK creates a stable identifier
 that allows known contacts to correlate sessions over time. If unlinkability between
 sessions is required, ephemeral onion addresses with per-session key derivation
-should be used. This mode is planned for M4 but is not yet implemented. See
-issue #11.
+should be used. See issue #11.
+
+**Status (v0.0.1-alpha):** the M0 spike already runs an **ephemeral** onion — a fresh
+`.onion` per session, with arti's state/keystore in a temp dir wiped on exit, so no onion
+identity persists across runs. Two caveats remain: (1) arti 0.23 has no *true* in-memory
+key, so the key briefly touches a temp dir ([arti #1186](https://gitlab.torproject.org/tpo/core/arti/-/issues/1186);
+a tmpfs `TMPDIR` keeps it RAM-only on Linux/Termux); and (2) per-session **PSK** derivation
+is not yet implemented, so a reused shared secret can still link sessions even with a fresh
+onion. Making ephemeral-by-default the product behavior is M4 work.
 
 ## Design Philosophy
 
